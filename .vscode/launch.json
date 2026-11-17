@@ -6,7 +6,7 @@
             "type": "cppvsdbg",
             "request": "launch",
             "program": "${workspaceFolder}/build_${fileDirnameBasename}/Debug/aoc_bench.exe",
-            "args": ["${workspaceFolder}/aoc-2025-bench-data/${fileDirnameBasename}/input.txt"],
+            "args": ["${workspaceFolder}/aoc-2026-bench-data/${fileDirnameBasename}/input.txt"],
             "stopAtEntry": false,
             "cwd": "${fileDirname}",
             "environment": [],

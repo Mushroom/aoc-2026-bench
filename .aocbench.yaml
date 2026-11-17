@@ -7,5 +7,5 @@ workdir: "/code/%day%"
 runonce: rm -rf build && cmake -G"Unix Makefiles" .. -Bbuild -D"AOC_DAY=%day%" -DCMAKE_CXX_COMPILER="clang++" -DCMAKE_BUILD_TYPE=Release && cmake --build build
 cmd: build/aoc_bench %input%
 daypath: "%day%"
-inputfile: aoc-2025-bench-data/%day%/input.txt
-answerfile: aoc-2025-bench-data/%day%/answers.txt
+inputfile: aoc-2026-bench-data/%day%/input.txt
+answerfile: aoc-2026-bench-data/%day%/answers.txt
