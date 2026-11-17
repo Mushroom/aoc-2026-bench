@@ -2,6 +2,19 @@
     "version": "2.0.0",
     "tasks": [
         {
+            "label": "AoC: Create day",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "-DAOC_DAY=${input:aocDay}",
+                "-DSOURCE_DIR=${workspaceFolder}",
+                "-DDATA_DIR=${workspaceFolder}/aoc-2026-bench-data",
+                "-P",
+                "${workspaceFolder}/scripts/new-day.cmake"
+            ],
+            "problemMatcher": []
+        },
+        {
             "label": "CMake: configure (Windows)",
             "type": "shell",
             "command": "cmake",
@@ -25,10 +38,19 @@
                 "--config",
                 "Debug"
             ],
+            "dependsOn": "CMake: configure (Windows)",
+            "dependsOrder": "sequence",
             "group": {
                 "kind": "build",
                 "isDefault": true
             },
+        }
+    ],
+    "inputs": [
+        {
+            "id": "aocDay",
+            "type": "promptString",
+            "description": "Day number to create (1-25)"
         }
     ]
 }
