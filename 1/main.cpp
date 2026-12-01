@@ -4,6 +4,7 @@
 #include <string>
 #include <map>
 #include <cstdint>
+#include <algorithm>
 
 int main(int argc, char* argv[])
 {
