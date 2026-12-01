@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.15)
 project(aoc_bench CXX)
 
+# Tell CMake we'd like C++23
+set(CMAKE_CXX_STANDARD 23)
+
 # Require AOC_DAY to be defined
 if(NOT DEFINED AOC_DAY)
     message(FATAL_ERROR "AOC_DAY is not defined. Please specify with -DAOC_DAY=<day>.")
