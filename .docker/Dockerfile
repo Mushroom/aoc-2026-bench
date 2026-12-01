@@ -1,1 +1,1 @@
-FROM silkeh/clang:20
+FROM silkeh/clang:22
