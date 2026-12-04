@@ -6,32 +6,38 @@
 
 std::size_t MinimumInstructionCount(const std::string& barcode)
 {
+    // Remember the first non-"?" character seen at each repeating position.
+    // Keep track of which pattern length stored it, so these lists needn't be cleared.
+    std::vector<char> expectedCharacters(barcode.size());
+    std::vector<std::size_t> lastSeenCandidate(barcode.size(), 0);
+
     // Evaluate each possible length of pattern
     for (std::size_t candidateSize = 1; candidateSize <= barcode.size(); ++candidateSize)
     {
-        // Scan into the offset - do all non "?" characters match?
         bool matches = true;
-        for (std::size_t offset = 0; offset < candidateSize && matches; ++offset)
+        std::size_t patternPosition = 0;
+        // Check that characters in the same position of the repeating pattern agree.
+        for (std::size_t position = 0; position < barcode.size(); ++position)
         {
-            char expectedCharacter = '\0';
-
-            for (std::size_t position = offset; position < barcode.size(); position += candidateSize)
+            const char character = barcode[position];
+            if (character != '?')
             {
-                const char character = barcode[position];
-                if (character == '?')
+                if (lastSeenCandidate[patternPosition] != candidateSize)
                 {
-                    continue;
+                    expectedCharacters[patternPosition] = character;
+                    lastSeenCandidate[patternPosition] = candidateSize;
                 }
-
-                if (expectedCharacter == '\0')
-                {
-                    expectedCharacter = character;
-                }
-                else if (character != expectedCharacter)
+                else if (character != expectedCharacters[patternPosition])
                 {
                     matches = false;
                     break;
                 }
+            }
+
+            ++patternPosition;
+            if (patternPosition == candidateSize)
+            {
+                patternPosition = 0;
             }
         }
 
@@ -63,7 +69,9 @@ int main(int argc, char* argv[])
 
     std::size_t answerP1 = 0;
     std::string inputAsSingleLine;
-    for(std::string line : input)
+    // Reserve 32k characters to avoid reallocation
+    inputAsSingleLine.reserve(32000);
+    for(std::string& line : input)
     {
         answerP1 += MinimumInstructionCount(line);
         inputAsSingleLine += line;
