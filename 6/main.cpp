@@ -5,12 +5,11 @@
 #include <ranges>
 #include <cstdint>
 #include <map>
-#include <set>
 #include <sstream>
 #include <queue>
 #include <algorithm>
 
-std::vector<int32_t> GetDistances(const std::map<int32_t, std::set<int32_t>>& connections, int32_t startNode, int32_t maxNode)
+std::vector<int32_t> GetDistances(const std::vector<std::vector<int32_t>>& connections, int32_t startNode, int32_t maxNode)
 {
     std::vector<int32_t> distances(maxNode + 1, -1);
 
@@ -24,7 +23,7 @@ std::vector<int32_t> GetDistances(const std::map<int32_t, std::set<int32_t>>& co
         auto currentNode = queue.front();
         queue.pop();
 
-        for (auto nextNode : connections.at(currentNode))
+        for (auto nextNode : connections[currentNode])
         {
             if (distances[nextNode] == -1)
             {
@@ -66,14 +65,15 @@ int main(int argc, char* argv[])
     // Read input file
     std::ifstream inputFileStream(argv[1]);
 
-    // Load input into map
-    std::map<int32_t, std::set<int32_t>> nodeConnections;
+    std::vector<std::pair<int32_t, int32_t>> edges;
+    int32_t maxNode = 0;
     std::string inputLine;
     while(std::getline(inputFileStream, inputLine))
     {
         auto separator = inputLine.find('-');
 
         int32_t src = std::stoul(inputLine.substr(0, separator));
+        maxNode = std::max(maxNode, src);
 
         std::istringstream destinations(inputLine.substr(separator + 1));
 
@@ -82,23 +82,38 @@ int main(int argc, char* argv[])
         while (std::getline(destinations, destination, ','))
         {
             int32_t dst = std::stoul(destination);
-
-            nodeConnections[src].insert(dst);
-            nodeConnections[dst].insert(src);
+            maxNode = std::max(maxNode, dst);
+            edges.emplace_back(src, dst);
         }
     }
-    
+
+    std::vector<std::vector<int32_t>> nodeConnections(maxNode + 1);
+    std::vector<uint8_t> activeNode(maxNode + 1, 0);
+    for (auto [src, dst] : edges)
+    {
+        activeNode[src] = 1;
+        activeNode[dst] = 1;
+        nodeConnections[src].push_back(dst);
+        nodeConnections[dst].push_back(src);
+    }
+
+    for(auto& adjacentNodes : nodeConnections)
+    {
+        std::ranges::sort(adjacentNodes);
+        auto [first, last] = std::ranges::unique(adjacentNodes);
+        adjacentNodes.erase(first, last);
+    }
+
     // Find the corners
     std::vector<int32_t> cornerNodes;
-    for(auto [node, connections] : nodeConnections)
+    for(int32_t node = 0; node <= maxNode; ++node)
     {
-        if(connections.size() == 2)
+        if(activeNode[node] && nodeConnections[node].size() == 2)
         {
             cornerNodes.push_back(node);
         }
     }
 
-    int32_t maxNode = nodeConnections.rbegin()->first;
     std::vector<std::vector<int32_t>> distances;
     for(auto corner : cornerNodes)
     {
@@ -107,11 +122,12 @@ int main(int argc, char* argv[])
     }
 
     int32_t p1Answer = 0;
-    for(auto [node, _] : nodeConnections)
+    for(int32_t node = 0; node <= maxNode; ++node)
     {
+        if(!activeNode[node]) continue;
         if(distances[0][node] == distances[1][node] &&
-           distances[1][node] == distances[2][node] &&
-           distances[2][node] == distances[3][node])
+            distances[1][node] == distances[2][node] &&
+            distances[2][node] == distances[3][node])
         {
             p1Answer = node;
             break;
@@ -125,15 +141,15 @@ int main(int argc, char* argv[])
     nodeMap.emplace(3, std::make_pair(56, 35));
 
     std::vector<std::vector<int32_t>> allDistances(maxNode + 1);
-    
+
     for (const auto& [node, coords] : nodeMap)
     {
         allDistances[node] = GetDistances(nodeConnections, node, maxNode);
     }
 
-    for(auto [node, _] : nodeConnections)
+    for(int32_t node = 0; node <= maxNode; ++node)
     {
-        if(nodeMap.contains(node))
+        if(!activeNode[node] || nodeMap.contains(node))
             continue;
 
         auto distance = allDistances[1][node];
