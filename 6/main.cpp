@@ -4,6 +4,7 @@
 #include <string>
 #include <ranges>
 #include <cstdint>
+#include <cmath>
 #include <map>
 #include <sstream>
 #include <queue>
@@ -154,19 +155,15 @@ int main(int argc, char* argv[])
 
         auto distance = allDistances[1][node];
         auto candidateCoords = GetPointsInManhattanRadius(nodeMap.at(1), distance);
-        std::ranges::sort(candidateCoords);
 
-        for(auto [x, y] : nodeMap)
+        for(auto [knownNode, knownCoord] : nodeMap)
         {
-            distance = allDistances[x][node];
-            auto manhattanPoints = GetPointsInManhattanRadius(y, distance);
+            if (knownNode == 1) continue;
 
-            std::ranges::sort(manhattanPoints);
-
-            std::vector<std::pair<int32_t, int32_t>> intersection;
-            std::ranges::set_intersection(candidateCoords, manhattanPoints, std::back_inserter(intersection));
-
-            candidateCoords = std::move(intersection);
+            const int32_t targetDist = allDistances[knownNode][node];
+            std::erase_if(candidateCoords, [&](const auto& pt) {
+                return std::abs(pt.first - knownCoord.first) + std::abs(pt.second - knownCoord.second) != targetDist;
+            });
 
             if(candidateCoords.size() == 1)
             {
