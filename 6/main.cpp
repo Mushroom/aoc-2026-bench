@@ -9,6 +9,7 @@
 #include <sstream>
 #include <queue>
 #include <algorithm>
+#include <limits>
 
 std::vector<int32_t> GetDistances(const std::vector<std::vector<int32_t>>& connections, int32_t startNode, int32_t maxNode)
 {
@@ -55,6 +56,13 @@ std::vector<std::pair<int32_t, int32_t>> GetPointsInManhattanRadius(std::pair<in
     }
 
     return coords;
+}
+
+std::pair<int32_t, int32_t> GetGridCoord(int32_t distA, int32_t distB, int32_t sideLength) noexcept
+{
+    const int32_t gx = (distA - distB + sideLength) / 2;
+    const int32_t gy = (distA + distB - sideLength) / 2;
+    return {gx, gy};
 }
 
 int main(int argc, char* argv[])
@@ -115,20 +123,37 @@ int main(int argc, char* argv[])
         }
     }
 
-    std::vector<std::vector<int32_t>> distances;
-    for(auto corner : cornerNodes)
+    const int32_t firstCorner = cornerNodes[0];
+    const auto distFromFirst = GetDistances(nodeConnections, firstCorner, maxNode);
+
+    int32_t adjacentCorner = -1;
+    int32_t sideLength = std::numeric_limits<int32_t>::max();
+    for(size_t i = 1; i < cornerNodes.size(); ++i)
     {
-        auto distance = GetDistances(nodeConnections, corner, maxNode);
-        distances.push_back(distance);
+        const int32_t candidate = cornerNodes[i];
+        const int32_t d = distFromFirst[candidate];
+        if(d > 0 && d < sideLength)
+        {
+            sideLength = d;
+            adjacentCorner = candidate;
+        }
     }
 
+    const auto distFromAdjacent = GetDistances(nodeConnections, adjacentCorner, maxNode);
+
+    std::vector<std::pair<int32_t, int32_t>> gridCoords(maxNode + 1, {0, 0});
+    for(int32_t node = 0; node <= maxNode; ++node)
+    {
+        if(!activeNode[node]) continue;
+        gridCoords[node] = GetGridCoord(distFromFirst[node], distFromAdjacent[node], sideLength);
+    }
+
+    const std::pair<int32_t, int32_t> centerCoord = {sideLength / 2, sideLength / 2};
     int32_t p1Answer = 0;
     for(int32_t node = 0; node <= maxNode; ++node)
     {
         if(!activeNode[node]) continue;
-        if(distances[0][node] == distances[1][node] &&
-            distances[1][node] == distances[2][node] &&
-            distances[2][node] == distances[3][node])
+        if(gridCoords[node] == centerCoord)
         {
             p1Answer = node;
             break;
