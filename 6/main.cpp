@@ -4,7 +4,6 @@
 #include <string>
 #include <ranges>
 #include <cstdint>
-#include <cmath>
 #include <map>
 #include <sstream>
 #include <queue>
@@ -38,31 +37,22 @@ std::vector<int32_t> GetDistances(const std::vector<std::vector<int32_t>>& conne
     return distances;
 }
 
-std::vector<std::pair<int32_t, int32_t>> GetPointsInManhattanRadius(std::pair<int32_t, int32_t> origin, int32_t radius)
-{
-    std::vector<std::pair<int32_t, int32_t>> coords;
-
-    if(radius == 0)
-    {
-        coords.push_back(origin);
-    }
-
-    for(int32_t i = 0; i < radius; ++i)
-    {
-        coords.push_back({origin.first - radius + i, origin.second - i});
-        coords.push_back({origin.first - i, origin.second + radius - i});
-        coords.push_back({origin.first + radius - i, origin.second + i});
-        coords.push_back({origin.first + i, origin.second - radius + i});
-    }
-
-    return coords;
-}
-
 std::pair<int32_t, int32_t> GetGridCoord(int32_t distA, int32_t distB, int32_t sideLength) noexcept
 {
     const int32_t gx = (distA - distB + sideLength) / 2;
     const int32_t gy = (distA + distB - sideLength) / 2;
     return {gx, gy};
+}
+
+std::pair<int32_t, int32_t> MapToGlobal(std::pair<int32_t, int32_t> localPosition, std::pair<int32_t, int32_t> knownLocal, std::pair<int32_t, int32_t> knownGlobal, std::pair<int32_t, int32_t> axisX, std::pair<int32_t, int32_t> axisY)
+{
+    const int32_t dx = localPosition.first - knownLocal.first;
+    const int32_t dy = localPosition.second - knownLocal.second;
+
+    return {
+        knownGlobal.first + dx * axisX.first + dy * axisY.first,
+        knownGlobal.second + dx * axisX.second + dy * axisY.second
+    };
 }
 
 int main(int argc, char* argv[])
@@ -166,11 +156,37 @@ int main(int argc, char* argv[])
     nodeMap.emplace(2, std::make_pair(29, 59));
     nodeMap.emplace(3, std::make_pair(56, 35));
 
-    std::vector<std::vector<int32_t>> allDistances(maxNode + 1);
+    std::vector<std::pair<int32_t, int32_t>> unitDirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    const std::pair<int32_t, int32_t> knownLocal = gridCoords[1];
+    const std::pair<int32_t, int32_t> knownGlobal = nodeMap.at(1);
 
-    for (const auto& [node, coords] : nodeMap)
+    std::pair<int32_t, int32_t> bestAxisX = {1, 0};
+    std::pair<int32_t, int32_t> bestAxisY = {0, 1};
+
+    for(auto axisX : unitDirs)
     {
-        allDistances[node] = GetDistances(nodeConnections, node, maxNode);
+        bool found = false;
+        for(auto axisY : unitDirs)
+        {
+            bool allMatch = true;
+            for(const auto& [knownNode, knownCoord] : nodeMap)
+            {
+                if(MapToGlobal(gridCoords[knownNode], knownLocal, knownGlobal, axisX, axisY) != knownCoord)
+                {
+                    allMatch = false;
+                    break;
+                }
+            }
+
+            if(allMatch)
+            {
+                bestAxisX = axisX;
+                bestAxisY = axisY;
+                found = true;
+                break;
+            }
+        }
+        if(found) break;
     }
 
     for(int32_t node = 0; node <= maxNode; ++node)
@@ -178,25 +194,7 @@ int main(int argc, char* argv[])
         if(!activeNode[node] || nodeMap.contains(node))
             continue;
 
-        auto distance = allDistances[1][node];
-        auto candidateCoords = GetPointsInManhattanRadius(nodeMap.at(1), distance);
-
-        for(auto [knownNode, knownCoord] : nodeMap)
-        {
-            if (knownNode == 1) continue;
-
-            const int32_t targetDist = allDistances[knownNode][node];
-            std::erase_if(candidateCoords, [&](const auto& pt) {
-                return std::abs(pt.first - knownCoord.first) + std::abs(pt.second - knownCoord.second) != targetDist;
-            });
-
-            if(candidateCoords.size() == 1)
-            {
-                nodeMap[node] = candidateCoords[0];
-                allDistances[node] = GetDistances(nodeConnections, node, maxNode);
-                break;
-            }
-        }
+        nodeMap[node] = MapToGlobal(gridCoords[node], knownLocal, knownGlobal, bestAxisX, bestAxisY);
     }
 
     std::cout << p1Answer << '\n';
