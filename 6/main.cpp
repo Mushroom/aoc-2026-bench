@@ -189,14 +189,8 @@ int main(int argc, char* argv[])
         if(found) break;
     }
 
-    for(int32_t node = 0; node <= maxNode; ++node)
-    {
-        if(!activeNode[node] || nodeMap.contains(node))
-            continue;
-
-        nodeMap[node] = MapToGlobal(gridCoords[node], knownLocal, knownGlobal, bestAxisX, bestAxisY);
-    }
+    const auto targetGlobal = MapToGlobal(gridCoords[2026], knownLocal, knownGlobal, bestAxisX, bestAxisY);
 
     std::cout << p1Answer << '\n';
-    std::cout << nodeMap[2026].first << "," << nodeMap[2026].second << '\n';
+    std::cout << targetGlobal.first << "," << targetGlobal.second << '\n';
 }
