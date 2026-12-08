@@ -5,28 +5,42 @@
 
 int64_t CalculateMirroredIndex(int64_t position, int64_t prefixLength)
 {
-    int64_t ringSize = 1;
-    int64_t ringEnd = 0;
-
     if(position <= prefixLength)
         return position;
 
-    
     position -= prefixLength;
-    while(ringEnd < position)
+
+    int64_t low = 1;
+    int64_t high = 4294967296LL;
+    int64_t ringSize = 1;
+    while (low <= high)
     {
-        ringEnd += ringSize;
-        ++ringSize;
+        int64_t middle = low + (high - low) / 2;
+        int64_t triangular = (middle % 2 == 0)
+            ? (middle / 2) * (middle + 1)
+            : middle * ((middle + 1) / 2);
+        if (triangular >= position)
+        {
+            ringSize = middle;
+            high = middle - 1;
+        }
+        else
+        {
+            low = middle + 1;
+        }
     }
 
-    --ringSize;
-    ringEnd -= ringSize - 1;
-    return ((ringSize * 2) - 1) - (position - ringEnd);
+    int64_t triangular = (ringSize % 2 == 0)
+        ? (ringSize / 2) * (ringSize + 1)
+        : ringSize * ((ringSize + 1) / 2);
+    int64_t ringEnd = triangular - (ringSize - 1);
+    return (ringSize * 2 - 1) - (position - ringEnd);
 }
 
-std::string GetPassword(std::string seed, int32_t passwordStart, int32_t passwordLength, int64_t offset)
+std::string GetPassword(const std::string& seed, int32_t passwordStart, int32_t passwordLength, int64_t offset)
 {
     std::string outputString;
+    outputString.reserve(passwordLength);
     for (int64_t i = 0; i < passwordLength; ++i)
     {
         int64_t outputIndex = CalculateMirroredIndex(i + passwordStart + offset, seed.length());
